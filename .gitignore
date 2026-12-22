@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Video files are too large for GitHub (limit: 100 MB per file).
+# Put the bundled MP4s in public/videos/ locally; see README.md.
+*.mp4
+public/videos/
+
+# Local environment files
+.env
+.env.*
+*.local
+
+# OS and editor files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,87 @@
+# Annivie — Greendale TV
+
+A separate, offline-first TV library app for the TV series *Community*. It is a
+standalone app and does not use or change the Anniefy music app.
+
+## What it does
+
+- **Greendale TV hub**: featured Community banner, Continue Watching, Offline
+  Downloads section, season selector (seasons 1–6) and episode cards.
+- **Complete catalogue**: all 110 Community episodes in broadcast order.
+  Durations and thumbnails were not verified, so they are shown as unverified.
+  There are no streaming URLs.
+- **Playable episodes**: Season 1, Episodes 1–4 are bundled as MP4 files in
+  `public/videos/` and play right away. Every other episode plays only from an
+  MP4 you import from device storage.
+- **Offline video**: import an MP4 you own from device storage. On the web the
+  file is kept in IndexedDB (`annivie-tv`); on Android the `OfflineVideo` plugin
+  (see `android-plugin/OfflineVideoPlugin.java`) copies it into app-private
+  storage. Playback needs no internet.
+- **Playback**: saves the position, resumes where you stopped, auto-plays the
+  next imported episode, supports optional local `.vtt`/`.srt` subtitles and a
+  full-screen mode, and reports missing or damaged files clearly.
+- **Downloads**: file size, storage used, available/missing status, re-import and
+  delete.
+
+Nothing here downloads from streaming services, bypasses subscriptions or copies
+protected video. Episodes without a bundled or imported file are never shown as
+playable. The bundled episode details (file path and size) live in
+`src/tv/community.ts`; the files themselves are `public/videos/community-s01e01.mp4`
+to `public/videos/community-s01e04.mp4`.
+
+> **Note:** the bundled MP4 files are not stored in Git. Each one is larger than
+> GitHub's 100 MB file limit, so they are listed in `.gitignore`. Copy your own
+> MP4 files into `public/videos/` with the names from `src/tv/community.ts`
+> before you run or build the app.
+
+## Offline use and install
+
+After the first visit, the service worker (`dist/sw.js`, generated at build
+from `sw-template.js`) caches the whole app shell: HTML, JS, CSS, icons and the
+self-hosted Sora/Inter fonts. The app then opens and plays imported videos with
+no internet connection. No external URLs are loaded at runtime.
+
+The web manifest and PNG icons let the browser install Annivie as a standalone
+app. Chromium browsers show an **Install app** button in the header when the app
+can be installed. On iOS use Share → Add to Home Screen.
+
+## Deploy to Vercel
+
+Import the repository on Vercel, or run `npx vercel --prod`. The included
+`vercel.json` sets the Vite build, serves `dist/`, rewrites every route to
+`index.html` for deep links, and keeps `sw.js` uncached so updates arrive.
+
+Regenerate the PNG icons from `scripts/make_icons.py` (needs Pillow) if you
+change the logo.
+
+## Run
+
+```bash
+npm install
+npm run dev       # http://localhost:5173/tv
+npm run build     # type check + production build into dist/
+npm test          # progress, navigation and offline tests
+npm run preview
+```
+
+## Layout
+
+```
+src/
+  App.tsx              header, routes, toast
+  pages/tv/            TvHome, TvDownloads, TvWatch
+  components/          EpisodeArt, download badge, section header
+  store/               TV store and toast
+  tv/
+    community.ts       all 110 episodes
+    catalog.ts         series registry and bundled video URLs
+    library.ts         bundled episodes merged with imported MP4 files
+    progress.ts        viewing progress and episode navigation
+    offline.ts         IndexedDB / Android storage for imported MP4 files
+    subtitles.ts       local sidecar subtitles
+tests/                 vitest suites
+android-plugin/        OfflineVideoPlugin.java for the Android app
+scripts/               icon generator (make_icons.py)
+sw-template.js         source for the generated offline service worker
+vercel.json            Vercel build, rewrites and headers
+```
