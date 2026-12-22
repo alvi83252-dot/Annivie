@@ -46,22 +46,22 @@ export const COMMUNITY: TvSeries = {
       [
         'Pilot',
         'Jeff Winger, a suspended lawyer, forms a Spanish study group at Greendale Community College to win over a classmate.',
-        ['videos/community-s01e01.mp4', 246_883_249],
+        ['videos/community-s01e01.mp4', 83_750_559],
       ],
       [
         'Spanish 101',
         'A Spanish assignment forces Jeff and Pierce to give a class presentation together.',
-        ['videos/community-s01e02.mp4', 253_354_379],
+        ['videos/community-s01e02.mp4', 82_693_179],
       ],
       [
         'Introduction to Film',
         'Abed helps Jeff pass a film class, while Britta clashes with her new classmates.',
-        ['videos/community-s01e03.mp4', 282_550_321],
+        ['videos/community-s01e03.mp4', 82_957_408],
       ],
       [
         'Social Psychology',
         'A psychology experiment about lying gives the group a new way to argue with each other.',
-        ['videos/community-s01e04.mp4', 307_775_730],
+        ['videos/community-s01e04.mp4', 87_393_684],
       ],
       ['Advanced Criminal Law', 'Jeff defends Britta after she cheats on a Spanish test, and Pierce records a school song.'],
       ['Football, Feminism and You', 'Jeff tries to recruit Troy for the football team, while Annie and Britta argue over who should mentor the group.'],

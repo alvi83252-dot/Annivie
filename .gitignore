@@ -2,10 +2,11 @@
 node_modules/
 dist/
 
-# Video files are too large for GitHub (limit: 100 MB per file).
-# Put the bundled MP4s in public/videos/ locally; see README.md.
+# Local source video files (kept out of Git; the small app copies in
+# public/videos/ are tracked).
 *.mp4
-public/videos/
+!public/videos/*.mp4
+originals/
 
 # Local environment files
 .env

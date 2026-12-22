@@ -32,10 +32,18 @@ playable. The bundled episode details (file path and size) live in
 `src/tv/community.ts`; the files themselves are `public/videos/community-s01e01.mp4`
 to `public/videos/community-s01e04.mp4`.
 
-> **Note:** the bundled MP4 files are not stored in Git. Each one is larger than
-> GitHub's 100 MB file limit, so they are listed in `.gitignore`. Copy your own
-> MP4 files into `public/videos/` with the names from `src/tv/community.ts`
-> before you run or build the app.
+The four bundled MP4s are stored in Git (each is about 83–87 MB, below GitHub's
+100 MB file limit). They are standard H.264 Main 960×540 video with AAC-LC
+stereo audio and the index at the start of the file, so they play in Chrome,
+Firefox, Safari, Edge and on Android and iOS. The original 720p source files are
+kept locally in `originals/`, which is in `.gitignore`. To make new episode
+files in the same format, run:
+
+```bash
+python scripts/encode_videos.py public/videos/community-s01e05.mp4 out.mp4
+```
+
+It needs `pip install imageio-ffmpeg`.
 
 ## Offline use and install
 
