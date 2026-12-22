@@ -299,7 +299,7 @@ export function TvWatchPage() {
           <ArrowLeft className="h-4 w-4" /> Greendale TV
         </Link>
         <span className="text-xs text-fog">
-          {series.title} · Season {episode.season} · Episode {episode.episode}
+          {series.title} · S{episode.season} E{episode.episode}
         </span>
       </div>
 
@@ -348,7 +348,7 @@ export function TvWatchPage() {
             <button
               type="button"
               onClick={() => setImmersive(false)}
-              className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3.5 py-2 text-xs font-medium text-chalk backdrop-blur transition hover:bg-black/90"
+              className="absolute right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3.5 py-2 text-xs font-medium text-chalk backdrop-blur transition hover:bg-black/90"
               aria-label="Exit full screen"
             >
               <Minimize2 className="h-4 w-4" /> Exit full screen
@@ -444,7 +444,9 @@ export function TvWatchPage() {
             <span className="rounded-full border border-line bg-black/30 px-2.5 py-1 text-fog">Needs local file</span>
           )}
         </div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-chalk sm:text-3xl">{episode.title}</h1>
+        <h1 className="break-words font-display text-2xl font-bold tracking-tight text-chalk sm:text-3xl">
+          {episode.title}
+        </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-fog">{episode.description}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fog">
           <span className="inline-flex items-center gap-1">
@@ -530,7 +532,7 @@ export function TvWatchPage() {
       {nextUp ? (
         <section className="rounded-3xl border border-emerald-300/25 bg-emerald-400/5 p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="relative aspect-video w-full max-w-[200px] shrink-0 overflow-hidden rounded-xl">
+            <div className="relative mx-auto aspect-video w-full max-w-[200px] shrink-0 overflow-hidden rounded-xl sm:mx-0">
               <EpisodeArt episode={nextUp} compact />
             </div>
             <div className="min-w-0 flex-1">

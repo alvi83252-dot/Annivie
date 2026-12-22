@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -15,6 +15,7 @@ import { EpisodeArt } from '../../components/tv';
 import { fmtBytes, relTime } from '../../lib/format';
 import { episodeCount, getEpisode, getSeries, TV_SERIES } from '../../tv/catalog';
 import { isAvailableOffline, type TvDownload } from '../../tv/offline';
+import { storageInfo, type StorageInfo } from '../../tv/persist';
 import type { TvEpisode } from '../../tv/types';
 import { useTv } from '../../store/tv';
 
@@ -62,6 +63,25 @@ export function TvDownloadsPage() {
   // Bundled episodes ship with the site, so only imported files use device storage.
   const totalBytes = readyList.filter((entry) => !entry.builtin).reduce((sum, entry) => sum + entry.bytes, 0);
   const totalEpisodes = TV_SERIES.reduce((sum, series) => sum + episodeCount(series), 0);
+
+  const [storage, setStorage] = useState<StorageInfo | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void storageInfo().then((info) => {
+      if (alive) setStorage(info);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [downloads, ready]);
+
+  const persistLabel =
+    storage?.persisted === 'persisted'
+      ? 'On — this device keeps the videos and progress'
+      : storage?.persisted === 'not-persisted'
+        ? 'Off — the browser may clear data when space is low'
+        : 'Not supported by this browser';
 
   const onClear = () => {
     if (typeof window !== 'undefined' && !window.confirm('Delete every offline episode from this device?')) return;
@@ -235,6 +255,30 @@ export function TvDownloadsPage() {
           </p>
         </section>
       )}
+
+      <section className="rounded-3xl border border-line bg-surface/70 p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
+          <HardDrive className="h-4 w-4 text-emerald-300" /> Storage on this device
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-fog">
+          Imported videos use {fmtBytes(totalBytes)}. Text, artwork and app code are cached in a few megabytes so the
+          catalogue and navigation open with no internet. Delete imported files above to free space.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-fog">Browser storage</p>
+            <p className="mt-1 text-sm text-chalk">
+              {storage && storage.usage !== null && storage.quota !== null
+                ? `${fmtBytes(storage.usage)} used of ${fmtBytes(storage.quota)} available`
+                : 'Not reported by this browser'}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-fog">Persistent storage</p>
+            <p className="mt-1 text-sm text-chalk">{storage ? persistLabel : 'Checking…'}</p>
+          </div>
+        </div>
+      </section>
 
       <div className="flex flex-wrap gap-2">
         {TV_SERIES.map((series) => (

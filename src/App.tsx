@@ -9,7 +9,7 @@ import { useInstall } from './store/install';
 
 function navClass(isActive: boolean): string {
   return [
-    'inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium transition sm:text-sm',
+    'inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-2 text-xs font-medium transition sm:px-3.5 sm:text-sm',
     isActive
       ? 'bg-emerald-400/15 text-emerald-100 ring-1 ring-emerald-300/30'
       : 'text-fog hover:bg-raised/70 hover:text-chalk',
@@ -23,38 +23,40 @@ function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-ink/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <Link to="/tv" className="flex items-center gap-3" aria-label="Annivie home">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
+        <Link to="/tv" className="flex min-w-0 items-center gap-2.5 sm:gap-3" aria-label="Annivie home">
           <img
             src={`${import.meta.env.BASE_URL}favicon.svg`}
             alt=""
             width={40}
             height={40}
-            className="h-10 w-10 rounded-2xl shadow-lg shadow-emerald-950/40"
+            className="h-9 w-9 shrink-0 rounded-2xl shadow-lg shadow-emerald-950/40 sm:h-10 sm:w-10"
           />
-          <span>
-            <span className="block font-display text-lg font-bold leading-none tracking-tight">annivie</span>
-            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-200/70">
+          <span className="min-w-0">
+            <span className="block font-display text-base font-bold leading-none tracking-tight sm:text-lg">
+              annivie
+            </span>
+            <span className="mt-0.5 hidden text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-200/70 min-[420px]:block">
               Greendale TV
             </span>
           </span>
         </Link>
-        <nav className="flex items-center gap-1.5" aria-label="Main navigation">
-          <NavLink to="/tv" end className={({ isActive }) => navClass(isActive)}>
-            <Tv className="h-4 w-4" />
-            <span>Browse</span>
+        <nav className="flex shrink-0 items-center gap-1 sm:gap-1.5" aria-label="Main navigation">
+          <NavLink to="/tv" end aria-label="Browse" className={({ isActive }) => navClass(isActive)}>
+            <Tv className="h-4 w-4 shrink-0" />
+            <span className="hidden min-[420px]:inline">Browse</span>
           </NavLink>
-          <NavLink to="/tv/downloads" className={({ isActive }) => navClass(isActive)}>
-            <Download className="h-4 w-4" />
-            <span>Downloads</span>
+          <NavLink to="/tv/downloads" aria-label="Downloads" className={({ isActive }) => navClass(isActive)}>
+            <Download className="h-4 w-4 shrink-0" />
+            <span className="hidden min-[420px]:inline">Downloads</span>
           </NavLink>
           {canInstall && !standalone ? (
             <button
               type="button"
               onClick={() => void install()}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 px-3.5 py-2 text-xs font-semibold text-ink transition hover:brightness-110 sm:text-sm"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 px-3 py-2 text-xs font-semibold text-ink transition hover:brightness-110 sm:gap-2 sm:px-3.5 sm:text-sm"
             >
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Install app</span>
               <span className="sm:hidden">Install</span>
             </button>

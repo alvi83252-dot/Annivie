@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { SectionHeader } from '../../components/ui';
 import { DownloadStatusBadge, EpisodeArt } from '../../components/tv';
+import { useOnline } from '../../lib/online';
 import { fmtBytes, fmtLong, fmtTime } from '../../lib/format';
 import { episodeCount, getEpisode, lookupEpisode, TV_SERIES } from '../../tv/catalog';
 import { continueWatching, episodeKey, orderedEpisodes, progressPercent } from '../../tv/progress';
@@ -52,9 +53,15 @@ export function TvHomePage() {
     () => Object.values(downloads).sort((a, b) => b.importedAt - a.importedAt),
     [downloads],
   );
+  const online = useOnline();
   const readyDownloads = downloadList.filter(isAvailableOffline);
+  // Included episodes come from the site, so they are only playable while online.
+  const isPlayableNow = (entry: TvDownload | undefined) =>
+    Boolean(entry && isAvailableOffline(entry) && (!entry.builtin || online));
+  const playableCount = readyDownloads.filter((entry) => isPlayableNow(entry)).length;
+  const localReadyCount = readyDownloads.filter((entry) => !entry.builtin).length;
   const missingCount = downloadList.filter((entry) => entry.status === 'missing').length;
-  const offlineBytes = readyDownloads.reduce((sum, entry) => sum + entry.bytes, 0);
+  const offlineBytes = readyDownloads.filter((entry) => !entry.builtin).reduce((sum, entry) => sum + entry.bytes, 0);
 
   const continueItems = useMemo(
     () =>
@@ -97,7 +104,7 @@ export function TvHomePage() {
         <div className="pointer-events-none absolute -right-8 top-1/2 h-[26rem] w-[26rem] -translate-y-1/2 rounded-full border border-emerald-300/10" />
         <div className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'repeating-linear-gradient(45deg, #ffffff 0, #ffffff 1px, transparent 1px, transparent 18px)' }} />
 
-        <div className="relative grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.3fr_1fr] lg:items-end lg:p-12">
+        <div className="relative grid gap-6 p-5 sm:gap-8 sm:p-9 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end lg:p-12">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-200">
               <Tv className="h-3.5 w-3.5" /> Greendale TV
@@ -119,14 +126,14 @@ export function TvHomePage() {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200/80">
                   Choose what to watch
                 </p>
-                <div className="mt-3 flex flex-wrap items-end gap-3">
-                  <label className="flex min-w-[7.5rem] flex-1 flex-col gap-1 text-[11px] font-medium uppercase tracking-wider text-fog sm:flex-none">
+                <div className="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-end lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
+                  <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium uppercase tracking-wider text-fog">
                     Season
                     <select
                       aria-label="Season"
                       value={season.number}
                       onChange={(event) => pickSeason(Number(event.target.value))}
-                      className="rounded-xl border border-line bg-surface px-3 py-2 text-sm font-medium normal-case tracking-normal text-chalk outline-none transition focus:border-emerald-300/60"
+                      className="w-full min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-chalk outline-none transition focus:border-emerald-300/60 sm:py-2"
                     >
                       {series.seasons.map((entry) => (
                         <option key={entry.number} value={entry.number}>
@@ -135,19 +142,16 @@ export function TvHomePage() {
                       ))}
                     </select>
                   </label>
-                  <label className="flex min-w-[12rem] flex-[2] flex-col gap-1 text-[11px] font-medium uppercase tracking-wider text-fog">
+                  <label className="flex min-w-0 flex-col gap-1 text-[11px] font-medium uppercase tracking-wider text-fog">
                     Episode
                     <select
                       aria-label="Episode"
                       value={pickedEpisode.id}
                       onChange={(event) => pickEpisode(event.target.value)}
-                      className="rounded-xl border border-line bg-surface px-3 py-2 text-sm font-medium normal-case tracking-normal text-chalk outline-none transition focus:border-emerald-300/60"
+                      className="w-full min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-chalk outline-none transition focus:border-emerald-300/60 sm:py-2"
                     >
                       {season.episodes.map((entry) => {
-                        const readyToPlay = Boolean(
-                          downloads[episodeKey(series.id, entry.id)] &&
-                            isAvailableOffline(downloads[episodeKey(series.id, entry.id)]),
-                        );
+                        const readyToPlay = isPlayableNow(downloads[episodeKey(series.id, entry.id)]);
                         return (
                           <option key={entry.id} value={entry.id}>
                             E{entry.episode} · {entry.title}
@@ -159,7 +163,7 @@ export function TvHomePage() {
                   </label>
                   <Link
                     to={`/tv/watch/${series.id}/${pickedEpisode.id}`}
-                    className={`${primaryBtn} w-full sm:w-auto`}
+                    className={`${primaryBtn} w-full min-[480px]:col-span-2 lg:col-span-1 lg:w-auto`}
                   >
                     <Play className="h-4 w-4 fill-ink" />
                     Watch S{pickedEpisode.season} E{pickedEpisode.episode}
@@ -168,7 +172,7 @@ export function TvHomePage() {
               </div>
             ) : null}
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
               {resumeEpisode ? (
                 <Link to={`/tv/watch/${series.id}/${resumeEpisode.id}`} className={ghostBtn}>
                   <Play className="h-3.5 w-3.5" />
@@ -185,9 +189,10 @@ export function TvHomePage() {
 
             <p className="mt-5 flex max-w-xl items-start gap-2 text-[11px] leading-relaxed text-fog/80">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300/80" />
-              Four episodes are included and play right away: Season 1, Episodes 1 to 4. Other episodes play from an MP4
-              you import from your own device storage. Nothing is fetched from streaming services, and episodes without a
-              file stay unplayable and are labelled that way.
+              Four episodes are included: Season 1, Episodes 1 to 4. They play from the site while you are online, and
+              need internet to start. Every other episode, and any included episode you want offline, plays from an MP4
+              you import from your own device. Nothing is fetched from streaming services, and episodes without a local
+              file stay unplayable offline and are labelled that way.
             </p>
           </div>
 
@@ -195,7 +200,7 @@ export function TvHomePage() {
             {[
               { label: 'Seasons', value: String(series.seasons.length) },
               { label: 'Episodes', value: String(totalEpisodes) },
-              { label: 'Ready to play', value: String(readyDownloads.length) },
+              { label: 'Ready to play', value: String(playableCount) },
               { label: 'In progress', value: String(continueItems.length) },
             ].map((stat) => (
               <div key={stat.label} className="rounded-2xl border border-white/10 bg-black/30 p-4 backdrop-blur">
@@ -265,7 +270,7 @@ export function TvHomePage() {
           title="Ready to Watch"
           subtitle={
             ready
-              ? `${readyDownloads.length} episodes play right away · ${fmtBytes(offlineBytes)} of video`
+              ? `${playableCount} ready to play · ${localReadyCount} stored on this device for offline use (${fmtBytes(offlineBytes)})`
               : 'Checking the episodes stored on this device…'
           }
           action={
@@ -290,7 +295,7 @@ export function TvHomePage() {
                   to={`/tv/watch/${download.seriesId}/${download.episodeId}`}
                   className="group flex items-center gap-3 rounded-2xl border border-line bg-surface/80 p-3 transition hover:border-emerald-300/40 hover:bg-surface"
                 >
-                  <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-xl sm:w-32">
+                  <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-xl sm:w-32">
                     <EpisodeArt episode={episode} compact />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -299,7 +304,12 @@ export function TvHomePage() {
                     </p>
                     <p className="truncate text-sm font-semibold text-chalk">{download.title}</p>
                     <p className="mt-0.5 text-[11px] text-fog">
-                      {fmtBytes(download.bytes)} · {download.builtin ? 'Included' : 'Plays offline'}
+                      {fmtBytes(download.bytes)} ·{' '}
+                      {download.builtin
+                        ? online
+                          ? 'Included · plays online'
+                          : 'Included · needs internet'
+                        : 'Plays offline'}
                     </p>
                   </div>
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-chalk text-ink transition group-hover:scale-105">
@@ -365,7 +375,11 @@ export function TvHomePage() {
         ) : null}
 
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Season selector">
+          <div
+            className="scrollbar-none flex max-w-full min-w-0 flex-1 gap-2 overflow-x-auto pb-1"
+            role="tablist"
+            aria-label="Season selector"
+          >
             {series.seasons.map((entry) => {
               const active = entry.number === season.number;
               return (
@@ -377,8 +391,8 @@ export function TvHomePage() {
                   onClick={() => pickSeason(entry.number)}
                   className={
                     active
-                      ? 'shrink-0 rounded-full bg-chalk px-4 py-2 text-xs font-semibold text-ink shadow-lg shadow-black/30 transition'
-                      : 'shrink-0 rounded-full border border-line bg-surface/60 px-4 py-2 text-xs text-fog transition hover:border-emerald-300/35 hover:text-chalk'
+                      ? 'shrink-0 rounded-full bg-chalk px-4 py-2.5 text-xs font-semibold text-ink shadow-lg shadow-black/30 transition sm:py-2'
+                      : 'shrink-0 rounded-full border border-line bg-surface/60 px-4 py-2.5 text-xs text-fog transition hover:border-emerald-300/35 hover:text-chalk sm:py-2'
                   }
                 >
                   Season {entry.number}
@@ -387,7 +401,7 @@ export function TvHomePage() {
               );
             })}
           </div>
-          <p className="text-xs text-fog">
+          <p className="shrink-0 text-xs text-fog">
             Season {season.number} · {season.episodes.length} episodes
           </p>
         </div>
@@ -401,6 +415,7 @@ export function TvHomePage() {
               download={downloads[episodeKey(series.id, episode.id)]}
               progress={progress[episodeKey(series.id, episode.id)]}
               importing={importing === episodeKey(series.id, episode.id)}
+              online={online}
               onImport={() => void importEpisode(series.id, episode)}
             />
           ))}
@@ -416,6 +431,7 @@ function EpisodeCard({
   download,
   progress,
   importing,
+  online,
   onImport,
 }: {
   series: TvSeries;
@@ -423,10 +439,13 @@ function EpisodeCard({
   download?: TvDownload;
   progress?: TvProgress;
   importing: boolean;
+  online: boolean;
   onImport: () => void;
 }) {
-  const ready = Boolean(download && isAvailableOffline(download));
+  const available = Boolean(download && isAvailableOffline(download));
   const builtin = Boolean(download?.builtin);
+  // An included episode streams from the site, so offline it is not playable.
+  const ready = available && (!builtin || online);
   const missing = download?.status === 'missing';
   const percent = progressPercent(progress);
 
@@ -471,6 +490,7 @@ function EpisodeCard({
             </span>
           ) : null}
           {missing ? <span className="text-amber-200/90">File missing · re-import needed</span> : null}
+          {available && !ready ? <span className="text-amber-200/90">Included · needs internet</span> : null}
           {progress ? <span>Saved at {fmtTime(progress.positionMs)}</span> : null}
         </div>
 
@@ -492,9 +512,11 @@ function EpisodeCard({
         <p className="mt-2 text-[11px] leading-relaxed text-fog/70">
           {ready
             ? builtin
-              ? 'Included with Annivie. Plays right away.'
+              ? 'Included with Annivie. Plays from the site while you are online.'
               : 'Stored on this device. Plays with no internet connection.'
-            : 'Opens your device file picker for an MP4 file you already own.'}
+            : available && builtin
+              ? 'Included with Annivie, but it needs internet. Import your own MP4 copy to watch offline.'
+              : 'Opens your device file picker for an MP4 file you already own.'}
         </p>
       </div>
     </article>

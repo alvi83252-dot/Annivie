@@ -11,10 +11,12 @@ import {
 import {
   episodeKey,
   isFinished,
-  loadProgress,
+  loadStoredProgress,
+  persistProgress,
   saveProgress,
   type TvProgressMap,
 } from '../tv/progress';
+import { requestPersistentStorage } from '../tv/persist';
 import { useToast } from './toast';
 import { mergeLibrary } from '../tv/library';
 
@@ -55,8 +57,10 @@ export const useTv = create<TvStore>((set, get) => ({
     if (get().ready) return Promise.resolve();
     if (!initializing) {
       initializing = (async () => {
+        // Ask the browser to keep offline videos and progress when it supports this.
+        void requestPersistentStorage();
         // Progress is read first so a deep link to the player can resume at once.
-        const progress = loadProgress();
+        const progress = await loadStoredProgress();
         const saved = await loadTvDownloads();
         set({
           ready: true,
@@ -134,6 +138,7 @@ export const useTv = create<TvStore>((set, get) => ({
     };
     const progress = { ...get().progress, [key]: next };
     saveProgress(progress);
+    void persistProgress(progress);
     set({ progress });
   },
 }));

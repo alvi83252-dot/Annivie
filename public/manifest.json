@@ -1,4 +1,7 @@
 {
+  "id": "./tv",
+  "lang": "en",
+  "dir": "ltr",
   "name": "Annivie — Greendale TV",
   "short_name": "Annivie",
   "description": "An offline-first TV library for the MP4 files you own.",

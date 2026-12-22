@@ -122,3 +122,83 @@ export function saveProgress(map: TvProgressMap): void {
     // A full or blocked store must not stop playback.
   }
 }
+
+/**
+ * IndexedDB copy of the viewing progress. The localStorage copy above stays
+ * as a fast, synchronous fallback and is kept in step with this one.
+ */
+const PROGRESS_DB = 'annivie-tv-meta';
+const PROGRESS_STORE = 'progress';
+const PROGRESS_RECORD = 'viewing';
+
+let progressDb: Promise<IDBDatabase> | null = null;
+
+function openProgressDb(): Promise<IDBDatabase> {
+  if (typeof indexedDB === 'undefined') {
+    return Promise.reject(new Error('IndexedDB is not available.'));
+  }
+  if (!progressDb) {
+    progressDb = new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(PROGRESS_DB, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(PROGRESS_STORE)) db.createObjectStore(PROGRESS_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => {
+        progressDb = null;
+        reject(request.error ?? new Error('Could not open viewing progress storage.'));
+      };
+    });
+  }
+  return progressDb;
+}
+
+function readStored(): Promise<TvProgressMap | null> {
+  return openProgressDb().then(
+    (db) =>
+      new Promise<TvProgressMap | null>((resolve, reject) => {
+        const request = db.transaction(PROGRESS_STORE, 'readonly').objectStore(PROGRESS_STORE).get(PROGRESS_RECORD);
+        request.onsuccess = () =>
+          resolve(request.result === undefined ? null : normalizeProgress(request.result));
+        request.onerror = () => reject(request.error ?? new Error('Could not read viewing progress.'));
+      }),
+  );
+}
+
+/** Writes the progress map to IndexedDB. Resolves even when storage is blocked. */
+export async function persistProgress(map: TvProgressMap): Promise<void> {
+  try {
+    const db = await openProgressDb();
+    await new Promise<void>((resolve, reject) => {
+      const request = db
+        .transaction(PROGRESS_STORE, 'readwrite')
+        .objectStore(PROGRESS_STORE)
+        .put(map, PROGRESS_RECORD);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error ?? new Error('Could not save viewing progress.'));
+    });
+  } catch {
+    // IndexedDB is blocked or full; the localStorage copy still holds the data.
+  }
+}
+
+/**
+ * Reads viewing progress from IndexedDB, falling back to the localStorage copy
+ * when IndexedDB is empty or unavailable. Data saved only in localStorage is
+ * copied into IndexedDB so older devices move over on the first load.
+ */
+export async function loadStoredProgress(): Promise<TvProgressMap> {
+  try {
+    const stored = await readStored();
+    if (stored && Object.keys(stored).length > 0) {
+      saveProgress(stored);
+      return stored;
+    }
+  } catch {
+    // Fall through to the synchronous copy.
+  }
+  const fallback = loadProgress();
+  if (Object.keys(fallback).length > 0) void persistProgress(fallback);
+  return fallback;
+}

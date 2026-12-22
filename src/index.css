@@ -51,6 +51,8 @@
 
   body {
     @apply bg-ink font-sans text-chalk antialiased;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     overflow-x: clip;
     overscroll-behavior-y: none;
     background-image:

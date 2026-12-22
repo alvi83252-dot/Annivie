@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Loader2, WifiOff } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { useOnline } from '../lib/online';
 import type { TvDownload } from '../tv/offline';
 import type { TvEpisode } from '../tv/types';
 
@@ -80,6 +81,7 @@ export function DownloadStatusBadge({
   download?: TvDownload | null;
   importing?: boolean;
 }) {
+  const online = useOnline();
   if (importing) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-amber-200 backdrop-blur">
@@ -88,9 +90,20 @@ export function DownloadStatusBadge({
     );
   }
   if (download?.builtin) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 backdrop-blur">
-        <CheckCircle2 className="h-3 w-3" /> Ready
+    // Included episodes are served by the site, so they are not offline files.
+    return online ? (
+      <span
+        title="Included with Annivie. Plays from the site while you are online."
+        className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 backdrop-blur"
+      >
+        <CheckCircle2 className="h-3 w-3" /> Online
+      </span>
+    ) : (
+      <span
+        title="Included with Annivie. It plays from the site, so it needs internet. Import your own MP4 to watch offline."
+        className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-amber-200 backdrop-blur"
+      >
+        <WifiOff className="h-3 w-3" /> Needs internet
       </span>
     );
   }

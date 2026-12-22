@@ -41,6 +41,26 @@ from `sw-template.js`) caches the whole app shell: HTML, JS, CSS, icons and the
 self-hosted Sora/Inter fonts. The app then opens and plays imported videos with
 no internet connection. No external URLs are loaded at runtime.
 
+What is stored, and where:
+
+- **App shell** (HTML, JS, CSS, fonts, icons, manifest): service worker cache.
+  This is what lets the app open in airplane mode.
+- **Catalogue and metadata**: all 110 episodes and their descriptions are part
+  of the precached JavaScript bundle, so browsing and navigation work offline.
+- **Artwork**: drawn by CSS. No thumbnail is fetched from the network.
+- **Imported MP4 files**: IndexedDB (`anniefy-tv`, store `videos`).
+- **Viewing progress**: IndexedDB (`annivie-tv-meta`, store `progress`), with a
+  localStorage copy as a fallback.
+
+The app asks for persistent storage (`navigator.storage.persist()`) at start so
+the browser keeps the videos and progress. The Downloads page shows whether
+persistent storage is on, how much space the site uses, and lets you delete
+imported files to free space.
+
+Remote video is never shown as playable offline. Only files on the device (the
+bundled MP4s in `public/videos/` when the site serves them, and MP4s you import)
+can play without a connection.
+
 The web manifest and PNG icons let the browser install Annivie as a standalone
 app. Chromium browsers show an **Install app** button in the header when the app
 can be installed. On iOS use Share → Add to Home Screen.
@@ -60,7 +80,7 @@ change the logo.
 npm install
 npm run dev       # http://localhost:5173/tv
 npm run build     # type check + production build into dist/
-npm test          # progress, navigation and offline tests
+npm test          # progress, navigation, persistence and offline tests
 npm run preview
 ```
 
