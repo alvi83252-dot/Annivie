@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { EpisodeArt } from '../../components/tv';
 import { cn } from '../../lib/cn';
+import { useOnline } from '../../lib/online';
 import { fmtBytes, fmtLong, fmtTime } from '../../lib/format';
 import { getEpisode, getSeries } from '../../tv/catalog';
 import { episodeKey, nextEpisode, previousEpisode, resumePositionMs } from '../../tv/progress';
@@ -64,10 +65,13 @@ export function TvWatchPage() {
   const importEpisode = useTv((state) => state.importEpisode);
   const removeDownload = useTv((state) => state.removeDownload);
 
+  const online = useOnline();
   const download = downloads[epKey];
   const builtin = Boolean(download?.builtin);
   const available = isAvailableOffline(download);
-  const videoSrc = available && download?.local ? download.local : null;
+  // Included episodes come from the site, so they need internet to play.
+  const includedNeedsInternet = Boolean(available && builtin && !online);
+  const videoSrc = available && download?.local && !includedNeedsInternet ? download.local : null;
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const resumeApplied = useRef(false);
@@ -232,7 +236,9 @@ export function TvWatchPage() {
 
   const onError = () => {
     setError(
-      'This video file could not be played. It may be damaged, incomplete, or not a standard MP4 file. Delete it and import it again.',
+      builtin
+        ? 'This included episode could not be loaded from the site. Check your internet connection and try again, or import an MP4 file you own to watch it offline.'
+        : 'This video file could not be played. It may be damaged, incomplete, or not a standard MP4 file. Delete it and import it again.',
     );
   };
 
@@ -393,7 +399,31 @@ export function TvWatchPage() {
         </div>
       ) : null}
 
-      {storeReady && !videoSrc && !error ? (
+      {storeReady && !videoSrc && !error && includedNeedsInternet ? (
+        <div className="rounded-3xl border border-amber-300/25 bg-surface/70 p-5 sm:p-6">
+          <p className="inline-flex items-center gap-2 font-display text-base font-semibold text-chalk">
+            <WifiOff className="h-4 w-4 text-amber-200" /> This included episode needs the internet
+          </p>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fog">
+            Season {episode.season}, Episode {episode.episode} is included with Annivie and plays from the site. It is
+            not stored on this device, so it cannot play in airplane mode. Import an MP4 file you own to watch it
+            offline, or connect to the internet and play it.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void importEpisode(seriesId, episode)}
+              disabled={importing}
+              className={primaryBtn}
+            >
+              {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+              {importing ? 'Importing…' : 'Import MP4 to watch offline'}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {storeReady && !videoSrc && !error && !includedNeedsInternet ? (
         <div className="rounded-3xl border border-line bg-surface/70 p-5 sm:p-6">
           <p className="inline-flex items-center gap-2 font-display text-base font-semibold text-chalk">
             {download?.status === 'missing' ? (
@@ -436,9 +466,13 @@ export function TvWatchPage() {
           <span className="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2.5 py-1 text-emerald-200">
             S{episode.season} · E{episode.episode}
           </span>
-          {available ? (
+          {available && !includedNeedsInternet ? (
             <span className="rounded-full border border-emerald-300/25 bg-black/30 px-2.5 py-1 text-emerald-200/90">
-              {builtin ? 'Included · ready' : 'Offline ready'}
+              {builtin ? 'Included · plays online' : 'Offline ready'}
+            </span>
+          ) : available && builtin ? (
+            <span className="rounded-full border border-amber-300/30 bg-black/30 px-2.5 py-1 text-amber-200">
+              Needs internet
             </span>
           ) : (
             <span className="rounded-full border border-line bg-black/30 px-2.5 py-1 text-fog">Needs local file</span>

@@ -11,15 +11,18 @@ standalone app and does not use or change the Anniefy music app.
   Durations and thumbnails were not verified, so they are shown as unverified.
   There are no streaming URLs.
 - **Playable episodes**: Season 1, Episodes 1–4 are bundled as MP4 files in
-  `public/videos/` and play right away. Every other episode plays only from an
-  MP4 you import from device storage.
+  `public/videos/` and play from the site while you are online. They are
+  labelled **Online** when online and **Needs internet** when offline, because
+  they are not stored on the device. Every other episode, and any included one
+  you import, plays from an MP4 on the device with no internet connection.
 - **Offline video**: import an MP4 you own from device storage. On the web the
   file is kept in IndexedDB (`annivie-tv`); on Android the `OfflineVideo` plugin
   (see `android-plugin/OfflineVideoPlugin.java`) copies it into app-private
   storage. Playback needs no internet.
-- **Playback**: saves the position, resumes where you stopped, auto-plays the
-  next imported episode, supports optional local `.vtt`/`.srt` subtitles and a
-  full-screen mode, and reports missing or damaged files clearly.
+- **Playback**: saves the position (in IndexedDB), resumes where you stopped,
+  auto-plays the next imported episode, supports optional local `.vtt`/`.srt`
+  subtitles and a full-screen mode, and reports missing or damaged files
+  clearly.
 - **Downloads**: file size, storage used, available/missing status, re-import and
   delete.
 

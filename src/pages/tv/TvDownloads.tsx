@@ -12,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { EpisodeArt } from '../../components/tv';
+import { useOnline } from '../../lib/online';
 import { fmtBytes, relTime } from '../../lib/format';
 import { episodeCount, getEpisode, getSeries, TV_SERIES } from '../../tv/catalog';
 import { isAvailableOffline, type TvDownload } from '../../tv/offline';
@@ -53,11 +54,14 @@ export function TvDownloadsPage() {
     void init();
   }, [init]);
 
+  const online = useOnline();
   const list = useMemo(
     () => Object.values(downloads).sort((a, b) => b.importedAt - a.importedAt),
     [downloads],
   );
   const readyList = list.filter(isAvailableOffline);
+  // Included episodes are served by the site and need internet to play.
+  const playableList = readyList.filter((entry) => !entry.builtin || online);
   const missingList = list.filter((entry) => entry.status === 'missing');
   const importedList = list.filter((entry) => !entry.builtin);
   // Bundled episodes ship with the site, so only imported files use device storage.
@@ -108,7 +112,7 @@ export function TvDownloadsPage() {
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-white/10 bg-black/30 p-4 backdrop-blur">
-              <p className="font-display text-2xl font-bold tracking-tight text-chalk">{readyList.length}</p>
+              <p className="font-display text-2xl font-bold tracking-tight text-chalk">{playableList.length}</p>
               <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-fog">Ready to play</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/30 p-4 backdrop-blur">
@@ -117,7 +121,7 @@ export function TvDownloadsPage() {
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/30 p-4 backdrop-blur">
               <p className="font-display text-2xl font-bold tracking-tight text-chalk">
-                {readyList.length} / {totalEpisodes}
+                {playableList.length} / {totalEpisodes}
               </p>
               <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-fog">Episodes ready to play</p>
             </div>
@@ -149,9 +153,9 @@ export function TvDownloadsPage() {
             <div>
               <h2 className="font-display text-xl font-semibold tracking-tight">Episodes ready to play</h2>
               <p className="mt-1 text-sm text-fog">
-                {readyList.length} ready to play
+                {playableList.length} ready to play
                 {missingList.length > 0 ? ` · ${missingList.length} missing a file` : ''} ·{' '}
-                {totalEpisodes - readyList.length} episodes need an MP4 file
+                {totalEpisodes - playableList.length} episodes need an MP4 file
               </p>
             </div>
             {importedList.length > 0 ? (
@@ -171,6 +175,7 @@ export function TvDownloadsPage() {
               const episode = episodeFor(download);
               const series = getSeries(download.seriesId);
               const available = isAvailableOffline(download);
+              const playable = available && (!download.builtin || online);
               const missing = download.status === 'missing';
               const busy = importing === download.episodeKey;
               return (
@@ -193,9 +198,16 @@ export function TvDownloadsPage() {
                     <h3 className="mt-0.5 font-display text-base font-semibold text-chalk">{download.title}</h3>
                     {available ? (
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fog">
-                        <span className="inline-flex items-center gap-1 text-emerald-200">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Available offline
-                        </span>
+                        {playable ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-200">
+                            <CheckCircle2 className="h-3.5 w-3.5" />{' '}
+                            {download.builtin ? 'Included · plays online' : 'Available offline'}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-amber-200">
+                            <AlertTriangle className="h-3.5 w-3.5" /> Needs internet
+                          </span>
+                        )}
                         <span>· {fmtBytes(download.bytes)}</span>
                         <span>· {download.sourceName ?? 'Local MP4 file'}</span>
                         {download.builtin ? (
@@ -214,7 +226,7 @@ export function TvDownloadsPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    {available ? (
+                    {playable ? (
                       <Link to={`/tv/watch/${download.seriesId}/${download.episodeId}`} className={primaryBtn}>
                         <Play className="h-4 w-4 fill-ink" /> Play
                       </Link>

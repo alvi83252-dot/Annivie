@@ -37,23 +37,31 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((cache) => cache.put(INDEX, copy)).catch(() => undefined);
           return response;
         })
-        .catch(() => caches.match(INDEX).then((cached) => cached || caches.match(request))),
+        .catch(() =>
+          caches
+            .match(INDEX, { ignoreVary: true })
+            .then((cached) => cached || caches.match(request, { ignoreVary: true })),
+        ),
     );
     return;
   }
 
   // Built assets: cache-first, then remember anything new that is fetched.
+  // ignoreVary is needed because the page loads its script and stylesheet with
+  // `crossorigin`, which adds an Origin header; the precached copy has none.
   event.respondWith(
-    caches.match(request).then(
+    caches.match(request, { ignoreVary: true }).then(
       (cached) =>
         cached ||
-        fetch(request).then((response) => {
-          if (response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          }
-          return response;
-        }),
+        fetch(request)
+          .then((response) => {
+            if (response.ok && response.type === 'basic') {
+              const copy = response.clone();
+              caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+            }
+            return response;
+          })
+          .catch(() => new Response('', { status: 504, statusText: 'Offline' })),
     ),
   );
 });
